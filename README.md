@@ -1,12 +1,19 @@
-# Omarchy Plugin Finder — penjelasan per bagian kode
+# Omarchy Plugin Finder
 
-File: `plugin_finder_fuzzy.py` (72 baris, Python stdlib saja, tanpa `pip install`).
-Metode: **Fuzzy Mamdani** — 2 input, 9 aturan, defuzzifikasi centroid.
+Cari plugin dari katalog [plugins.omarchy.org](https://plugins.omarchy.org) (7.195 plugin) lewat terminal, tanpa buka browser.
+Python stdlib saja — tidak perlu `pip install`.
+
+Metode: **Fuzzy Mamdani** — 2 input (relevansi teks, popularitas bintang), 9 aturan, defuzzifikasi centroid.
 
 ```bash
-python3 plugin_finder_fuzzy.py                 # self-check: precision@3
-python3 plugin_finder_fuzzy.py rekam layar     # cari plugin
+python3 plugin_finder_fuzzy.py                 # tanpa argumen = self-check precision@3
+python3 plugin_finder_fuzzy.py rekam layar     # cari plugin (CLI, cetak skor + nama)
+python3 cli.py                                 # TUI curses: ketik cari, ↑/↓ pilih, Enter buka repo
 ```
+
+Katalog diunduh sekali lalu di-cache 24 jam di `~/.cache/omarchy-finder.json`.
+
+Sisanya penjelasan per bagian kode:
 
 ---
 
