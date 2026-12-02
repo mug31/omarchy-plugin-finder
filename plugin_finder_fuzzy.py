@@ -11,12 +11,15 @@ KAMUS = dict(zip("suhu cuaca baterai layar rekam musik jaringan kalender catatan
                  "temperature weather battery screen record music wifi calendar notes clock player image".split()))
 
 def W(t): return re.findall(r"[a-z0-9]+", t.lower())
-def trap(x, a, b, c, d):                    # trapesium; a==b atau c==d -> segitiga
-    if x <= a or x >= d: return 0.
-    return min(1., (x - a) / (b - a) if x < b else (d - x) / (d - c) if x > c else 1.)
+def trap(x, a, b, c, d):                    # trapesium; a==b / c==d -> bahu (tetap 1 di ujung)
+    if x < a or x > d: return 0.
+    if x < b: return (x - a) / (b - a) if b > a else 1.
+    if x > c: return (d - x) / (d - c) if d > c else 1.
+    return 1.
 
 def katalog():
     if not CACHE.exists() or time.time() - CACHE.stat().st_mtime > 86400:
+        CACHE.parent.mkdir(parents=True, exist_ok=True)   # ~/.cache belum tentu ada (user baru / Windows)
         CACHE.write_bytes(urllib.request.urlopen(URL, timeout=60).read())
     return json.loads(CACHE.read_text())["plugins"]
 

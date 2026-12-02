@@ -1,11 +1,13 @@
 # Omarchy Plugin Finder — penjelasan per bagian kode
 
-File: `plugin_finder_fuzzy.py` (72 baris, Python stdlib saja, tanpa `pip install`).
+File: `plugin_finder_fuzzy.py` (75 baris, mesin pencari) + `cli.py` (80 baris, TUI curses).
+Python stdlib saja, tanpa `pip install`.
 Metode: **Fuzzy Mamdani** — 2 input, 9 aturan, defuzzifikasi centroid.
 
 ```bash
 python3 plugin_finder_fuzzy.py                 # self-check: precision@3
 python3 plugin_finder_fuzzy.py rekam layar     # cari plugin
+python3 cli.py                                 # TUI: ketik, ↑↓ pilih, Enter buka repo
 ```
 
 ---
@@ -27,23 +29,28 @@ KAMUS = dict(zip("suhu cuaca baterai layar rekam ...".split(),
 
 ```python
 def W(t): return re.findall(r"[a-z0-9]+", t.lower())      # pecah teks jadi kata
-def trap(x, a, b, c, d):                                   # trapesium; a==b / c==d -> segitiga
-    if x <= a or x >= d: return 0.
-    return min(1., (x - a) / (b - a) if x < b else (d - x) / (d - c) if x > c else 1.)
+def trap(x, a, b, c, d):                                   # trapesium; a==b / c==d -> bahu
+    if x < a or x > d: return 0.
+    if x < b: return (x - a) / (b - a) if b > a else 1.
+    if x > c: return (d - x) / (d - c) if d > c else 1.
+    return 1.
 ```
 
 `trap` menulis satu bentuk untuk semua himpunan: naik → datar → turun. Ini **fuzzifikasi**: nilai tegas (misal 0,44) diubah jadi derajat keanggotaan (40% "sedang", 60% "tinggi") — inilah bedanya dengan if-else biasa yang memotong tajam.
+
+Versi pertama `trap` memakai `if x <= a or x >= d: return 0.` sehingga di **tepi** himpunan (x = 0 atau x = 1) hasilnya 0, bukan 1. Akibatnya plugin dengan relevansi sempurna 1,0 atau 200+ bintang dapat skor 0 — "LetsFG Flights" (2.314 bintang) hilang total dari hasil query `flights`. Sekarang tepi masuk (`<`, `>`) dan bentuk bahu mengembalikan 1. Ini contoh bug yang tidak terlihat tanpa uji kasus ekstrem: precision@3 tetap 12/12 di kedua versi.
 
 ## 3. Ambil katalog
 
 ```python
 def katalog():
     if not CACHE.exists() or time.time() - CACHE.stat().st_mtime > 86400:
+        CACHE.parent.mkdir(parents=True, exist_ok=True)   # ~/.cache belum tentu ada
         CACHE.write_bytes(urllib.request.urlopen(URL, timeout=60).read())
     return json.loads(CACHE.read_text())["plugins"]
 ```
 
-Diunduh sekali, dipakai 24 jam. Run berikutnya tidak butuh internet.
+Diunduh sekali, dipakai 24 jam. Run berikutnya tidak butuh internet. Baris `mkdir` wajib: tanpa itu, di mesin yang belum punya `~/.cache` (user baru, Windows) program mati `FileNotFoundError` pada run pertama.
 
 ## 4. Persiapan: token per plugin + IDF
 
@@ -148,3 +155,51 @@ Satu-satunya test di proyek. Fungsinya nyata: kalau katalog berubah atau ambang 
 Baris ketiga wajib ditulis apa adanya di analisa: **fuzzy tidak menaikkan MRR di sini.** Perannya (a) mengubah dua input jadi skor 0–100 yang bisa dijelaskan, (b) memecah seri saat banyak plugin punya relevansi sama (0,75) memakai popularitas. Yang menaikkan mutu pencarian justru IDF, filter kata umum, dan bobot nama.
 
 Kalau mau fuzzy ikut menaikkan akurasi: tambahkan input ketiga (kecocokan tag / kesegaran update) dan buat tabel 3×3×3. Itu perluasan dengan arah jelas, bukan sekadar menambah baris.
+
+## 9. TUI: `cli.py`
+
+Antarmuka curses, 80 baris. Semua pencarian tetap di `plugin_finder_fuzzy`; file ini cuma soal tampilan dan tombol.
+
+```python
+PLUGINS = pf.katalog()
+DOK, IDF = pf.siapkan(PLUGINS)
+VOKAB = sorted(IDF)
+```
+
+Katalog dan IDF disiapkan **sekali** di awal (0,7 s), bukan tiap ketikan — itu sebabnya mengetik terasa instan.
+
+```python
+def lengkapi(q):
+    """'rek' -> 'record', 'laya' -> 'screen': kata yang belum utuh tetap dicari."""
+    for w in pf.W(q):
+        if w in pf.KAMUS: kata.append(pf.KAMUS[w]); continue
+        awalan = [k for k in pf.KAMUS if k.startswith(w)]        # awalan kata Indonesia
+        if not awalan:                                            # awalan kata katalog
+            i = bisect.bisect_left(VOKAB, w)
+            awalan = [v for v in VOKAB[i:i + 8] if v.startswith(w) and len(v) > len(w)]
+        kata.extend([pf.KAMUS.get(k, k) for k in awalan] or [w])
+```
+
+Kenapa perlu: query dicocokkan **per kata utuh**. Mengetik "rek" tidak cocok dengan apa pun (katalog berisi "record", bukan "rek"), jadi selama 3 ketikan pertama layar kosong — padahal huruf per huruf itulah cara orang memakai TUI. `lengkapi` menerjemahkan awalan: "rek" → "record", "laya" → "screen", "suh" → "temperature". Hasil teratas tidak berubah setelah huruf dilanjutkan ("rek", "reka", "rekam", "rekam layar" → Reel), jadi kandidat tidak melompat-lompat saat mengetik.
+
+`bisect` dipakai karena `VOKAB` (13.411 kata, terurut) bisa dicari posisi awal awalan dalam O(log n); pencocokan awalan lalu hanya menyapu 8 kata di sekitarnya, bukan 13 ribu.
+
+```python
+muat = max(0, h - 4)
+atas = max(0, min(pilih - muat // 2, len(hasil) - muat))       # jendela ikut kursor
+for i, (sk, x) in enumerate(hasil[atas:atas + muat], start=atas):
+    stdscr.addnstr(2 + i - atas, 1, baris, w - 2, ...)
+```
+
+Versi pertama hanya menampilkan `hasil[:h-4]` dan tidak pernah menggeser jendela: kursor bisa turun sampai baris ke-200 sementara yang terlihat tetap 16 hasil teratas — tidak ada satu pun baris tersorot, dan Enter membuka plugin yang tidak tampak di layar. Sekarang jendela mengikuti kursor (kursor selalu di tengah bila mungkin), dan `atas` dijepit `0..len-muat` supaya tidak ada baris kosong saat mencapai ujung daftar.
+
+Tombol: `↑`/`↓` satu baris, `PgUp`/`PgDn` satu layar, `Ctrl-U` hapus semua, `Ctrl-W` hapus satu kata, `Enter` buka `repo` lewat `xdg-open`, `Esc` keluar. `KEY_RESIZE` diabaikan (layar digambar ulang tiap loop, jadi ukuran baru langsung terpakai).
+
+Yang tidak ada di versi ini: mouse, pilihan ganda, dan `omarchy plugin add` otomatis. Semua itu menambah state tanpa mengubah inti tugas (menemukan plugin), jadi belum ditulis.
+
+### Catatan uji TUI
+
+TUI tidak bisa diuji lewat `python3 cli.py | grep ...` — curses butuh terminal sungguhan. Dua cara yang dipakai:
+
+1. **curses palsu** — `sys.modules["curses"]` diganti objek yang merekam `addnstr` ke grid teks; menguji logika (lengkapi, jendela ikut kursor, Ctrl-U, Enter→`xdg-open`) tanpa terminal.
+2. **pty + pyte** — `cli.py` dijalankan di pseudo-terminal lalu layarnya dirender ulang oleh `pyte`, jadi yang dilihat benar-benar frame terminal. Ini yang membuktikan tampilan tidak rusak di jendela 5 baris.

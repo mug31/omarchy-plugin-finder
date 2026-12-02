@@ -6,10 +6,12 @@ Tanpa browser, tanpa `pip install`: Python 3 stdlib saja.
 ## Pakai
 
 ```bash
-python3 cli.py                        # TUI: ketik untuk cari, ↑/↓ pilih, Enter buka repo, Esc keluar
-python3 plugin_finder_fuzzy.py rekam layar   # mode CLI, cetak 5 hasil teratas
-python3 plugin_finder_fuzzy.py               # self-check (12 query, precision@3)
+python3 cli.py                               # TUI: ketik untuk cari, ↑/↓ pilih, Enter buka repo, Esc keluar
+python3 plugin_finder_fuzzy.py rekam layar    # mode CLI, cetak 5 hasil teratas
+python3 plugin_finder_fuzzy.py                # self-check (12 query, precision@3)
 ```
+
+Di TUI: `PgUp`/`PgDn` satu layar, `Ctrl-U` hapus semua, `Ctrl-W` hapus satu kata. Kata yang belum selesai diketik tetap dicari (`rek` → `record`, `laya` → `screen`).
 
 Query boleh bahasa Indonesia (`rekam layar`, `suhu`, `baterai`) — 12 kata umum dipetakan otomatis ke istilah Inggris katalog.
 
@@ -28,7 +30,7 @@ Hasil uji: precision@3 12/12, MRR 1,00.
 
 | File | Isi |
 |---|---|
-| `plugin_finder_fuzzy.py` | mesin pencari + fuzzy (72 baris), bisa dipakai langsung atau di-import |
+| `plugin_finder_fuzzy.py` | mesin pencari + fuzzy (75 baris), bisa dipakai langsung atau di-import |
 | `cli.py` | antarmuka TUI (curses), memakai `plugin_finder_fuzzy` |
 | `PENJELASAN.md` | bedah kode baris per baris, alasan tiap ambang & metrik |
 
