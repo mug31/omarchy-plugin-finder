@@ -1,157 +1,37 @@
 # Omarchy Plugin Finder
 
-Cari plugin dari katalog [plugins.omarchy.org](https://plugins.omarchy.org) (7.195 plugin) lewat terminal, tanpa buka browser.
-Python stdlib saja — tidak perlu `pip install`.
+Cari plugin [Omarchy](https://plugins.omarchy.org) dari terminal — ketik kebutuhanmu, dapat plugin yang cocok beserta skornya.
+Tanpa browser, tanpa `pip install`: Python 3 stdlib saja.
 
-Metode: **Fuzzy Mamdani** — 2 input (relevansi teks, popularitas bintang), 9 aturan, defuzzifikasi centroid.
+## Pakai
 
 ```bash
-python3 plugin_finder_fuzzy.py                 # tanpa argumen = self-check precision@3
-python3 plugin_finder_fuzzy.py rekam layar     # cari plugin (CLI, cetak skor + nama)
-python3 cli.py                                 # TUI curses: ketik cari, ↑/↓ pilih, Enter buka repo
+python3 cli.py                        # TUI: ketik untuk cari, ↑/↓ pilih, Enter buka repo, Esc keluar
+python3 plugin_finder_fuzzy.py rekam layar   # mode CLI, cetak 5 hasil teratas
+python3 plugin_finder_fuzzy.py               # self-check (12 query, precision@3)
 ```
 
-Katalog diunduh sekali lalu di-cache 24 jam di `~/.cache/omarchy-finder.json`.
+Query boleh bahasa Indonesia (`rekam layar`, `suhu`, `baterai`) — 12 kata umum dipetakan otomatis ke istilah Inggris katalog.
 
-Sisanya penjelasan per bagian kode:
+Katalog 7.195 plugin (18 MB) diunduh sekali, lalu dipakai dari cache `~/.cache/omarchy-finder.json` selama 24 jam. Run berikutnya jalan offline.
 
----
+## Cara kerjanya singkat
 
-## 1. Konstanta
+- **IDF** — kata langka ("recorder") berbobot besar, kata umum ("widget", "bar") hampir nol dan dibuang.
+- **Bobot nama** — cocok di nama plugin dihargai 3× dibanding cocok di deskripsi.
+- **Fuzzy Mamdani** — dua input (relevansi teks, popularitas bintang) diolah 9 aturan jadi satu skor 0–100, sehingga hasil bisa diurutkan dan dijelaskan, bukan sekadar benar/salah.
+- **Potong kandidat** — plugin tanpa satu pun kata query tidak dihitung: query "rekam layar" cukup menilai 521 dari 7.195 plugin, 1,9 s → 113 ms.
 
-```python
-URL   = "https://plugins.omarchy.org/catalog.json"
-CACHE = pathlib.Path.home() / ".cache" / "omarchy-finder.json"
-KAMUS = dict(zip("suhu cuaca baterai layar rekam ...".split(),
-                 "temperature weather battery screen record ...".split()))
-```
+Hasil uji: precision@3 12/12, MRR 1,00.
 
-- `URL` — katalog resmi plugin Omarchy (JSON 18 MB, 7.195 plugin per Nov 2026).
-- `CACHE` — disimpan di `~/.cache/`, bukan folder proyek, supaya file 18 MB tidak ikut ke-commit/tersinkron.
-- `KAMUS` — katalognya bahasa Inggris, jadi 12 kata Indonesia dipetakan ke Inggris. Kata di luar kamus tetap dipakai apa adanya; kalau tak ada di katalog, otomatis gugur (lihat bagian 5).
+## File
 
-## 2. Dua pembantu kecil
+| File | Isi |
+|---|---|
+| `plugin_finder_fuzzy.py` | mesin pencari + fuzzy (72 baris), bisa dipakai langsung atau di-import |
+| `cli.py` | antarmuka TUI (curses), memakai `plugin_finder_fuzzy` |
+| `PENJELASAN.md` | bedah kode baris per baris, alasan tiap ambang & metrik |
 
-```python
-def W(t): return re.findall(r"[a-z0-9]+", t.lower())      # pecah teks jadi kata
-def trap(x, a, b, c, d):                                   # trapesium; a==b / c==d -> segitiga
-    if x <= a or x >= d: return 0.
-    return min(1., (x - a) / (b - a) if x < b else (d - x) / (d - c) if x > c else 1.)
-```
+## Syarat
 
-`trap` menulis satu bentuk untuk semua himpunan: naik → datar → turun. Ini **fuzzifikasi**: nilai tegas (misal 0,44) diubah jadi derajat keanggotaan (40% "sedang", 60% "tinggi") — inilah bedanya dengan if-else biasa yang memotong tajam.
-
-## 3. Ambil katalog
-
-```python
-def katalog():
-    if not CACHE.exists() or time.time() - CACHE.stat().st_mtime > 86400:
-        CACHE.write_bytes(urllib.request.urlopen(URL, timeout=60).read())
-    return json.loads(CACHE.read_text())["plugins"]
-```
-
-Diunduh sekali, dipakai 24 jam. Run berikutnya tidak butuh internet.
-
-## 4. Persiapan: token per plugin + IDF
-
-```python
-def siapkan(plugins):
-    dok = [{"t": set(W(nama + deskripsi + tags)), "n": set(W(nama))} for ...]
-    df = {}                                  # berapa plugin memuat tiap kata
-    for d in dok:
-        for w in d["t"]: df[w] = df.get(w, 0) + 1
-    return dok, {w: math.log(len(dok) / c) for w, c in df.items()}
-```
-
-| Keluaran | Isi | Gunanya |
-|---|---|---|
-| `dok[i]["t"]` | kata unik plugin ke-i (nama + deskripsi + tag) | mencocokkan query |
-| `dok[i]["n"]` | kata unik dari **nama** plugin saja | bobot lebih kalau cocok di nama |
-| `idf` | `ln(N / jumlah plugin yang punya kata itu)` | kata langka = bobot besar |
-
-IDF itu sebabnya "bar" dan "widget" hampir tak berpengaruh (ada di ribuan plugin), sedangkan "recorder" langsung menentukan hasil (cuma di beberapa).
-
-Dihitung ulang tiap run (0,16 s), **tidak** disimpan ke disk — tidak sepadan menulis cache 2 MB untuk menghemat 0,16 detik.
-
-## 5. Fuzzy: himpunan input, aturan, output
-
-```python
-RELEVAN = {"rendah": (0,0,.15,.30), "sedang": (.15,.30,.45,.65), "tinggi": (.45,.65,1,1)}
-POPULER = {"sepi":   (0,0,.03,.15), "sedang": (.03,.15,.35,.70), "populer": (.35,.70,1,1)}
-
-TABEL = {("tinggi","populer"): "sangat", ("tinggi","sedang"): "sangat", ("tinggi","sepi"): "tinggi",
-         ("sedang","populer"): "tinggi", ("sedang","sedang"): "sedang", ("sedang","sepi"): "sedang",
-         ("rendah","populer"): "sedang", ("rendah","sedang"): "rendah", ("rendah","sepi"): "rendah"}
-
-OUT = {"rendah": (0,0,10,25), "sedang": (25,32,40,50), "tinggi": (48,56,64,76), "sangat": (70,82,100,100)}
-```
-
-- **Input 1 `relevansi` (0..1)** — skor kecocokan kata, dihitung di bagian 6.
-- **Input 2 `popularitas` (0..1)** — bintang GitHub dipotong di 200 lalu dibagi 200.
-- **`TABEL`** — 9 aturan (3×3, penuh, tak ada sel kosong), dibaca: `IF relevan tinggi AND populer populer THEN sangat`.
-- **`OUT`** — bentuk himpunan output pada skala 0–100, empat kelas, sedikit bertumpuk supaya transisi mulus.
-
-Dua hal yang wajib bisa dipertahankan di sidang:
-
-1. **Partisi input menutupi 0..1 tanpa celah.** Kalau ada nilai yang jatuh di celah, plugin itu dapat derajat 0 di semua aturan → skor 0 → hasil kosong. Ini jebakan paling umum saat menulis fuzzy manual.
-2. **Relevansi tidak bisa dikalahkan popularitas.** Plugin sangat relevan tapi sepi bintang tetap "tinggi"; plugin populer tapi tak relevan cuma "sedang".
-
-Ambang `RELEVAN` tidak dikarang: kandidat 0,06/0,15/0,22/0,34 menghasilkan MRR 0,85 (buruk), 0,15/0,30/0,45/0,65 menghasilkan MRR 1,00. Uji ini yang dilaporkan di flyer.
-
-## 6. Mesin Mamdani + pencarian
-
-```python
-def defuzz(s, p):
-    R, P = fuzzifikasi relevansi & popularitas
-    kuat = {o: max([min(R[r], P[q]) for aturan yang menuju o]) for o in OUT}   # (1)+(2)
-    area = [max(min(kuat[o], trap(x, *OUT[o])) for o in OUT) for x in range(101)]  # (3)
-    return sum(x * m for x, m in enumerate(area)) / (sum(area) or 1)
-```
-
-Tiga langkah Mamdani, berurutan:
-
-1. **Implikasi (`min`)** — kekuatan satu aturan = nilai terkecil dari syaratnya. Relevan 0,8 + populer 0,3 → aturan aktif 0,3.
-2. **Agregasi (`max`)** — beberapa aturan menuju kelas output sama → ambil yang terkuat.
-3. **Defuzzifikasi (centroid)** — area hasil potong dirangkum jadi satu angka 0–100 dengan penjumlahan di 101 titik.
-
-```python
-bobot = {k: v for k in {KAMUS.get(w, w) for w in W(q)} for v in [idf.get(k, 0)] if v >= 1}
-```
-
-**`>= 1`** membuang kata super-umum ("bar", "widget") dan kata yang tidak ada di katalog. Tanpa ini, query "widget cuaca" didominasi kata "widget" dan hasilnya ngawur.
-
-```python
-hasil = [(defuzz((3*teks + 1*nama) / (4*T), bintang/200), x)
-         for x, d in zip(plugins, dok) if bobot.keys() & d["t"]]
-```
-
-- **`3:1`** (0,75 teks + 0,25 nama) — cocok di nama plugin dihargai ekstra. Efeknya besar: "battery percentage" naik dari asal-asalan ke "Power + Battery Health".
-- **`if bobot.keys() & d["t"]`** — **potong kandidat**: plugin yang tidak memuat satu kata pun dari query tidak dihitung. Skornya pasti 0 (`defuzz(0, apa pun) = 0`), tapi tetap makan waktu. Query "rekam layar" hanya menyisakan 521 dari 7.195 kandidat → 1,9 s jadi 113 ms, hasil identik.
-
-## 7. Dua mode
-
-```python
-if len(sys.argv) > 1:   # mode cari: query = semua argumen digabung
-else:                   # mode self-check
-```
-
-Self-check menguji 12 query dan menghitung **precision@3** (dari 3 hasil teratas, ada yang relevan?). Hasil: **12/12**.
-
-```python
-assert sum(lulus.values()) >= .8 * len(UJI), "retrieval turun"
-```
-
-Satu-satunya test di proyek. Fungsinya nyata: kalau katalog berubah atau ambang fuzzy diutak-atik dan mutunya turun, skrip langsung gagal — bukan diam-diam memburuk.
-
-## 8. Metrik untuk flyer
-
-| Metrik | Arti | Hasil |
-|---|---|---|
-| precision@3 | dari 3 hasil teratas, ada yang relevan? | **12/12 = 1,00** |
-| MRR | 1/peringkat-terbaik-relevan, dirata-rata | **1,00** |
-| MRR tanpa fuzzy (relevansi mentah) | pembanding | **1,00** |
-| Waktu/query sebelum vs sesudah potong kandidat | 7.195 vs 521 plugin dihitung | **1,9 s → 113 ms** |
-
-Baris ketiga wajib ditulis apa adanya di analisa: **fuzzy tidak menaikkan MRR di sini.** Perannya (a) mengubah dua input jadi skor 0–100 yang bisa dijelaskan, (b) memecah seri saat banyak plugin punya relevansi sama (0,75) memakai popularitas. Yang menaikkan mutu pencarian justru IDF, filter kata umum, dan bobot nama.
-
-Kalau mau fuzzy ikut menaikkan akurasi: tambahkan input ketiga (kecocokan tag / kesegaran update) dan buat tabel 3×3×3. Itu perluasan dengan arah jelas, bukan sekadar menambah baris.
+Linux dengan `python3` (3.8+) dan `xdg-open` kalau mau Enter membuka repo di browser. Terminal sungguhan untuk `cli.py` — curses tidak jalan di pipe/redirect.
