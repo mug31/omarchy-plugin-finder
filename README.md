@@ -15,14 +15,14 @@ Di TUI: `PgUp`/`PgDn` satu layar, `Ctrl-U` hapus semua, `Ctrl-W` hapus satu kata
 
 Query boleh bahasa Indonesia (`rekam layar`, `suhu`, `baterai`) — 12 kata umum dipetakan otomatis ke istilah Inggris katalog.
 
-Katalog 7.195 plugin (18 MB) diunduh sekali, lalu dipakai dari cache `~/.cache/omarchy-finder.json` selama 24 jam. Run berikutnya jalan offline.
+Katalog 7.262 plugin (18 MB) diunduh sekali, lalu dipakai dari cache `~/.cache/omarchy-finder.json` selama 24 jam. Run berikutnya jalan offline.
 
 ## Cara kerjanya singkat
 
 - **IDF** — kata langka ("recorder") berbobot besar, kata umum ("widget", "bar") hampir nol dan dibuang.
 - **Bobot nama** — cocok di nama plugin dihargai 3× dibanding cocok di deskripsi.
 - **Fuzzy Mamdani** — dua input (relevansi teks, popularitas bintang) diolah 9 aturan jadi satu skor 0–100, sehingga hasil bisa diurutkan dan dijelaskan, bukan sekadar benar/salah.
-- **Potong kandidat** — plugin tanpa satu pun kata query tidak dihitung: query "rekam layar" cukup menilai 521 dari 7.195 plugin, 1,9 s → 113 ms.
+- **Potong kandidat** — plugin tanpa satu pun kata query tidak dihitung: query "rekam layar" cukup menilai 527 dari 7.262 plugin, 1,9 s → 153 ms.
 
 Hasil uji: precision@3 12/12, MRR 1,00.
 

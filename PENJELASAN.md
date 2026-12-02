@@ -21,7 +21,7 @@ KAMUS = dict(zip("suhu cuaca baterai layar rekam ...".split(),
                  "temperature weather battery screen record ...".split()))
 ```
 
-- `URL` — katalog resmi plugin Omarchy (JSON 18 MB, 7.195 plugin per Nov 2026).
+- `URL` — katalog resmi plugin Omarchy (JSON 18 MB, 7.262 plugin per Des 2026).
 - `CACHE` — disimpan di `~/.cache/`, bukan folder proyek, supaya file 18 MB tidak ikut ke-commit/tersinkron.
 - `KAMUS` — katalognya bahasa Inggris, jadi 12 kata Indonesia dipetakan ke Inggris. Kata di luar kamus tetap dipakai apa adanya; kalau tak ada di katalog, otomatis gugur (lihat bagian 5).
 
@@ -126,7 +126,7 @@ hasil = [(defuzz((3*teks + 1*nama) / (4*T), bintang/200), x)
 ```
 
 - **`3:1`** (0,75 teks + 0,25 nama) — cocok di nama plugin dihargai ekstra. Efeknya besar: "battery percentage" naik dari asal-asalan ke "Power + Battery Health".
-- **`if bobot.keys() & d["t"]`** — **potong kandidat**: plugin yang tidak memuat satu kata pun dari query tidak dihitung. Skornya pasti 0 (`defuzz(0, apa pun) = 0`), tapi tetap makan waktu. Query "rekam layar" hanya menyisakan 521 dari 7.195 kandidat → 1,9 s jadi 113 ms, hasil identik.
+- **`if bobot.keys() & d["t"]`** — **potong kandidat**: plugin yang tidak memuat satu kata pun dari query tidak dihitung. Skornya pasti 0 (`defuzz(0, apa pun) = 0`), tapi tetap makan waktu. Query "rekam layar" hanya menyisakan 527 dari 7.262 kandidat → 1,9 s jadi 153 ms, hasil identik.
 
 ## 7. Dua mode
 
@@ -150,7 +150,7 @@ Satu-satunya test di proyek. Fungsinya nyata: kalau katalog berubah atau ambang 
 | precision@3 | dari 3 hasil teratas, ada yang relevan? | **12/12 = 1,00** |
 | MRR | 1/peringkat-terbaik-relevan, dirata-rata | **1,00** |
 | MRR tanpa fuzzy (relevansi mentah) | pembanding | **1,00** |
-| Waktu/query sebelum vs sesudah potong kandidat | 7.195 vs 521 plugin dihitung | **1,9 s → 113 ms** |
+| Waktu/query sebelum vs sesudah potong kandidat | 7.262 vs 527 plugin dihitung | **1,9 s → 153 ms** |
 
 Baris ketiga wajib ditulis apa adanya di analisa: **fuzzy tidak menaikkan MRR di sini.** Perannya (a) mengubah dua input jadi skor 0–100 yang bisa dijelaskan, (b) memecah seri saat banyak plugin punya relevansi sama (0,75) memakai popularitas. Yang menaikkan mutu pencarian justru IDF, filter kata umum, dan bobot nama.
 
