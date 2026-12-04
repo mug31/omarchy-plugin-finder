@@ -56,7 +56,7 @@ def siapkan(plugins):                       # token per plugin + idf, sekali di 
 # ---- fuzzy: 2 input x 3 himpunan, partisi menutupi 0..1 (tak ada celah -> tak ada hasil 0) ----
 RELEVAN = {"rendah": (0, 0, .15, .30), "sedang": (.15, .30, .45, .65), "tinggi": (.45, .65, 1, 1)}
 POPULER = {"sepi": (0, 0, .03, .15), "sedang": (.03, .15, .35, .70), "populer": (.35, .70, 1, 1)}
-# ambang relevansi diuji atas 12 query: MRR 1,00
+# ambang relevansi diuji atas 22 query (12 Inggris + 10 Indonesia): MRR 1,00
 TABEL = {("tinggi", "populer"): "sangat", ("tinggi", "sedang"): "sangat", ("tinggi", "sepi"): "tinggi",
          ("sedang", "populer"): "tinggi", ("sedang", "sedang"): "sedang", ("sedang", "sepi"): "sedang",
          ("rendah", "populer"): "sedang", ("rendah", "sedang"): "rendah", ("rendah", "sepi"): "rendah"}

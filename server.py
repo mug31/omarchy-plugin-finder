@@ -1,4 +1,4 @@
-"""Versi web Omarchy Plugin Finder: python3 server.py lalu buka http://localhost:8000
+"""Omarchy Plugin Finder versi web: python3 server.py lalu buka http://localhost:8000
     Python cuma dua tugas:
       1. /api/cari?q=... -> jalankan mesin fuzzy, kirim JSON (skor + angka antar)
       2. alamat lain      -> kirim file tampilan dari folder web/
