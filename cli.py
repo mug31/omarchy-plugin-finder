@@ -1,29 +1,15 @@
 """Omarchy Plugin Finder - TUI (curses, stdlib).
     python3 cli.py            # ketik untuk cari, ↑/↓ pilih, Enter buka repo, Esc keluar
 """
-import bisect, curses, os, subprocess, sys
+import curses, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plugin_finder_fuzzy as pf                      # cari(), katalog(), siapkan()
 
 PLUGINS = pf.katalog()
 DOK, IDF = pf.siapkan(PLUGINS)
-VOKAB = sorted(IDF)                                   # untuk melengkapi kata yang belum utuh
 TOPN = 200                                            # hasil maksimum yang disimpan
-
-def lengkapi(q):
-    """'rek' -> 'record', 'laya' -> 'screen': kata yang belum utuh tetap dicari."""
-    kata = []
-    for w in pf.W(q):
-        if w in pf.KAMUS:
-            kata.append(pf.KAMUS[w])
-            continue
-        awalan = [k for k in pf.KAMUS if k.startswith(w)]          # awalan kata Indonesia
-        if not awalan:                                             # awalan kata katalog (bahasa Inggris)
-            i = bisect.bisect_left(VOKAB, w)
-            awalan = [v for v in VOKAB[i:i + 8] if v.startswith(w) and len(v) > len(w)]
-        kata.extend([pf.KAMUS.get(k, k) for k in awalan] or [w])
-    return " ".join(kata)
+lengkapi = lambda q: pf.lengkapi(q, IDF, len(PLUGINS))   # 'rek' -> 'record', 'laya' -> 'screen'
 
 def tampil(stdscr, q, hasil, pilih):
     stdscr.erase()

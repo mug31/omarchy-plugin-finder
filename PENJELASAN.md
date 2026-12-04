@@ -23,7 +23,7 @@ KAMUS = dict(zip("suhu cuaca baterai layar rekam ...".split(),
 
 - `URL` — katalog resmi plugin Omarchy (JSON 18 MB, 7.262 plugin per Des 2026).
 - `CACHE` — disimpan di `~/.cache/`, bukan folder proyek, supaya file 18 MB tidak ikut ke-commit/tersinkron.
-- `KAMUS` — katalognya bahasa Inggris, jadi 12 kata Indonesia dipetakan ke Inggris. Kata di luar kamus tetap dipakai apa adanya; kalau tak ada di katalog, otomatis gugur (lihat bagian 5).
+- `KAMUS` — katalognya bahasa Inggris, jadi 81 kata Indonesia sehari-hari dipetakan ke Inggris. Kalau kata tidak dikenal, awalan kamus dipakai (`teran` → `terang` → `brightness`); kalau tetap tak ketemu, kata dipakai apa adanya dan otomatis gugur bila tak ada di katalog (lihat bagian 5).
 
 ## 2. Dua pembantu kecil
 

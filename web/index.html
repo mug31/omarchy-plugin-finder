@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Omarchy Plugin Finder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <!-- 1. Cari -->
+    <section class="hero">
+      <p class="brand"><span class="logo">◆</span> omarchy plugin finder</p>
+      <h1>Cari plugin dari terminal</h1>
+      <p class="lead">Ketik kebutuhanmu — bahasa Indonesia juga bisa. Hasilnya diurutkan oleh fuzzy Mamdani, jadi tiap skor bisa dijelaskan.</p>
+
+      <form class="scan-row" id="form" autocomplete="off">
+        <input type="search" id="q" placeholder="rekam layar, baterai, workspace…" spellcheck="false" aria-label="Kata kunci">
+        <button type="submit" class="primary" id="btn-cari">Cari</button>
+      </form>
+      <p class="status" id="status" role="status"></p>
+    </section>
+
+    <!-- 2. Hasil -->
+    <section class="result hidden" id="result">
+      <div class="verdict" id="verdict"></div>
+
+      <div class="split">
+        <div class="list" id="list" role="listbox" aria-label="Hasil pencarian"></div>
+
+        <div class="detail" id="detail">
+          <p class="kosong">Pilih satu hasil untuk melihat skornya.</p>
+        </div>
+      </div>
+
+      <p class="foot">Skor 0–100 = titik berat (centroid) dari 4 himpunan fuzzy. ↑/↓ pindah hasil, Ctrl+Enter buka repo.</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

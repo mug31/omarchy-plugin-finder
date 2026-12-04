@@ -13,7 +13,7 @@ python3 plugin_finder_fuzzy.py                # self-check (12 query, precision@
 
 Di TUI: `PgUp`/`PgDn` satu layar, `Ctrl-U` hapus semua, `Ctrl-W` hapus satu kata. Kata yang belum selesai diketik tetap dicari (`rek` → `record`, `laya` → `screen`).
 
-Query boleh bahasa Indonesia (`rekam layar`, `suhu`, `baterai`) — 12 kata umum dipetakan otomatis ke istilah Inggris katalog.
+Query boleh bahasa Indonesia (`rekam layar`, `terang`, `notifikasi`, `kipas`) — 81 kata sehari-hari dipetakan ke istilah Inggris katalog, dan awalan juga ikut (`teran` → `terang` → `brightness`).
 
 Katalog 7.262 plugin (18 MB) diunduh sekali, lalu dipakai dari cache `~/.cache/omarchy-finder.json` selama 24 jam. Run berikutnya jalan offline.
 
