@@ -30,7 +30,7 @@ CACHE = pathlib.Path.home() / ".cache" / "omarchy-finder.json"
 KAMUS = {"suhu": "temperature", "cuaca": "weather", "baterai": "battery", ...}   # 81 pasang
 ```
 
-- `URL` — katalog resmi plugin Omarchy (JSON 18 MB, 7.366 plugin per Des 2026).
+- `URL` — katalog resmi plugin Omarchy (JSON 18 MB, 7.599 plugin per 6 Des 2026).
 - `CACHE` — disimpan di `~/.cache/`, bukan folder proyek, supaya file 18 MB tidak ikut ke-commit/tersinkron.
 - `KAMUS` — katalognya bahasa Inggris, jadi 81 kata Indonesia sehari-hari dipetakan ke Inggris. Kalau kata tidak dikenal, awalan kamus dipakai (`teran` → `terang` → `brightness`); kalau tetap tak ketemu, kata dipakai apa adanya dan otomatis gugur bila tak ada di katalog (lihat bagian 5).
 
@@ -159,10 +159,10 @@ def cari(q, plugins, dok, idf, top=5):
 ```
 
 - **`3:1`** (0,75 teks + 0,25 nama) — cocok di nama plugin dihargai ekstra. Efeknya besar: `battery` saja memberi skor 61 untuk puluhan plugin (seri panjang), sedangkan relevansi mentah tanpa bobot nama membuat `Power Inside` (cuma menyebut "battery" di deskripsi) dapat rel 1,00 sama seperti plugin yang namanya "Battery Health" — urutan jadi acak.
-- **`if bobot.keys() & d["t"]`** — **potong kandidat**: plugin yang tidak memuat satu kata pun dari query tidak dihitung. Skornya pasti 0 (`defuzz(0, apa pun) = 0`), tapi tetap makan waktu. Query "rekam layar" hanya menyisakan 536 dari 7.366 kandidat → ≈170 ms, dari 1,98 s kalau semua plugin dihitung.
+- **`if bobot.keys() & d["t"]`** — **potong kandidat**: plugin yang tidak memuat satu kata pun dari query tidak dihitung. Skornya pasti 0 (`defuzz(0, apa pun) = 0`), tapi tetap makan waktu. Query "rekam layar" hanya menyisakan 568 dari 7.599 kandidat → ≈110 ms, dari 1,98 s kalau semua plugin dihitung.
 - **`cari` cuma membungkus `rinci`** — TUI hanya butuh (skor, plugin), jadi tidak perlu tahu bentuk dict internal. Satu rumus, dua pemakai.
 
-Waktu terukur (katalog 7.366): `siapkan()` 0,32 s sekali di awal; lalu ≈50–200 ms per query untuk 40 hasil.
+Waktu terukur (katalog 7.599): `siapkan()` 0,32 s sekali di awal; lalu ≈50–200 ms per query untuk 40 hasil.
 
 ## 7. Dua mode
 
@@ -191,7 +191,7 @@ Satu-satunya test di proyek. Fungsinya nyata: kalau katalog berubah atau ambang 
 | precision@3 | dari 3 hasil teratas, ada yang relevan? | **22/22 = 1,00** |
 | MRR | 1/peringkat-terbaik-relevan, dirata-rata | **1,00** |
 | MRR tanpa fuzzy (relevansi mentah) | pembanding | **1,00** |
-| Waktu/query sebelum vs sesudah potong kandidat | 7.366 vs 536 plugin dihitung | **1,98 s → 171 ms** |
+| Waktu/query sebelum vs sesudah potong kandidat | 7.599 vs 568 plugin dihitung | **1,98 s → 110 ms** |
 | Waktu setelah cache hangat | `siapkan()` sekali di awal | **0,32 s**, lalu 48–170 ms/query |
 
 Baris ketiga wajib ditulis apa adanya di analisa: **fuzzy tidak menaikkan MRR di sini.** Perannya (a) mengubah dua input jadi skor 0–100 yang bisa dijelaskan, (b) memecah seri saat dua plugin punya relevansi sama tapi popularitas berbeda — tapi hanya di bawah titik jenuh (lihat catatan di bawah). Yang menaikkan mutu pencarian justru IDF, filter kata umum, dan bobot nama.
@@ -297,4 +297,4 @@ if (n !== urut) return;                     // jawaban lama, sudah tidak relevan
 
 `index.html` (41) hanya kerangka, `style.css` (174) memuat token warna + dark mode. Tidak ada framework, tidak ada build step — buka filenya, semuanya terbaca.
 
-Yang **tidak** dikerjakan di versi web: tombol "install" (`omarchy plugin add`), filter kategori, dan pagination. Katalog tetap dimuat penuh di memori server (0,32 s, puncak ±186 MB saat JSON di-parse) — cukup untuk 7.366 plugin, tapi bukan pola yang naik ke 100 ribu.
+Yang **tidak** dikerjakan di versi web: tombol "install" (`omarchy plugin add`), filter kategori, dan pagination. Katalog tetap dimuat penuh di memori server (0,32 s, puncak ±186 MB saat JSON di-parse) — cukup untuk 7.599 plugin, tapi bukan pola yang naik ke 100 ribu.
